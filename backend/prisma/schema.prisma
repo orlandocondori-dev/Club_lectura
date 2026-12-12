@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id           Int       @id @default(autoincrement())
+  nombre       String
+  email        String    @unique
+  passwordHash String
+  creado       DateTime  @default(now())
+  lecturas     Lectura[]
+  metas        Meta[]
+}
+
+model Autor {
+  id     Int     @id @default(autoincrement())
+  nombre String  @unique
+  libros Libro[]
+}
+
+model Genero {
+  id     Int     @id @default(autoincrement())
+  nombre String  @unique
+  libros Libro[]
+}
+
+model Libro {
+  id        Int       @id @default(autoincrement())
+  titulo    String
+  paginas   Int       @default(0)
+  modalidad String    @default("narrativa")
+  autorId   Int
+  generoId  Int
+  autor     Autor     @relation(fields: [autorId], references: [id])
+  genero    Genero    @relation(fields: [generoId], references: [id])
+  secciones Seccion[]
+  lecturas  Lectura[]
+}
+
+model Seccion {
+  id        Int               @id @default(autoincrement())
+  libroId   Int
+  orden     Int
+  titulo    String
+  libro     Libro             @relation(fields: [libroId], references: [id], onDelete: Cascade)
+  progresos ProgresoSeccion[]
+}
+
+model Lectura {
+  id                Int               @id @default(autoincrement())
+  usuarioId         Int
+  libroId           Int
+  estado            String            @default("pendiente")
+  calificacion      Int?
+  resena            String?
+  fechaInicio       DateTime?
+  fechaFin          DateTime?
+  usuario           Usuario           @relation(fields: [usuarioId], references: [id])
+  libro             Libro             @relation(fields: [libroId], references: [id])
+  sesiones          Sesion[]
+  entradas          Entrada[]
+  progresoSecciones ProgresoSeccion[]
+
+  @@unique([usuarioId, libroId])
+}
+
+model ProgresoSeccion {
+  id        Int     @id @default(autoincrement())
+  lecturaId Int
+  seccionId Int
+  estado    String  @default("pendiente")
+  lectura   Lectura @relation(fields: [lecturaId], references: [id], onDelete: Cascade)
+  seccion   Seccion @relation(fields: [seccionId], references: [id], onDelete: Cascade)
+
+  @@unique([lecturaId, seccionId])
+}
+
+model Sesion {
+  id            Int      @id @default(autoincrement())
+  lecturaId     Int
+  fecha         DateTime @default(now())
+  paginasLeidas Int
+  minutos       Int
+  nota          String?
+  lectura       Lectura  @relation(fields: [lecturaId], references: [id], onDelete: Cascade)
+}
+
+model Entrada {
+  id              Int       @id @default(autoincrement())
+  lecturaId       Int
+  tipo            String?
+  texto           String
+  pagina          Int?
+  capitulo        String?
+  resuelta        Boolean   @default(false)
+  fecha           DateTime  @default(now())
+  entradaOrigenId Int?
+  origen          Entrada?  @relation("Cadena", fields: [entradaOrigenId], references: [id], onDelete: SetNull)
+  respuestas      Entrada[] @relation("Cadena")
+  lectura         Lectura   @relation(fields: [lecturaId], references: [id], onDelete: Cascade)
+}
+
+model Meta {
+  id             Int     @id @default(autoincrement())
+  usuarioId      Int
+  anio           Int
+  librosObjetivo Int
+  usuario        Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@unique([usuarioId, anio])
+}
