@@ -1,0 +1,125 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api.js';
+import { tiposDe, nombreTipo } from '../constantes.js';
+import { formatearFecha } from '../utilidades.js';
+
+export default function Bitacora({ lecturaId, modalidad }) {
+  const [entradas, setEntradas] = useState([]);
+  const [filtro, setFiltro] = useState('todo');
+  const [texto, setTexto] = useState('');
+  const [tipo, setTipo] = useState('');
+  const [pagina, setPagina] = useState('');
+  const [detalles, setDetalles] = useState(false);
+  const [error, setError] = useState('');
+
+  const cargar = () => api.entradas(lecturaId).then(setEntradas).catch((e) => setError(e.message));
+  useEffect(() => { cargar(); }, [lecturaId]);
+
+  async function guardar(e) {
+    e.preventDefault();
+    setError('');
+    try {
+      await api.crearEntrada(lecturaId, { texto, tipo: tipo || null, pagina: pagina || null });
+      setTexto('');
+      setTipo('');
+      setPagina('');
+      await cargar();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  const alternarResuelta = async (entrada) => {
+    await api.actualizarEntrada(entrada.id, { resuelta: !entrada.resuelta });
+    cargar();
+  };
+
+  const borrar = async (entrada) => {
+    if (window.confirm('¿Borrar esta nota?')) {
+      await api.borrarEntrada(entrada.id);
+      cargar();
+    }
+  };
+
+  const fichas = [['todo', 'Todo'], ['sin_tipo', 'Sin clasificar'], ...tiposDe(modalidad)];
+  const visibles = entradas.filter((en) =>
+    filtro === 'todo' ? true : filtro === 'sin_tipo' ? !en.tipo : en.tipo === filtro
+  );
+
+  return (
+    <div className="pila">
+      <p className="suave">Es tu espacio de aprendizaje. Todo es opcional: anota solo lo que quieras.</p>
+
+      <form className="tarjeta pila" onSubmit={guardar}>
+        <textarea
+          rows={3}
+          placeholder="Nota rápida: lo que entiendes, una duda, una idea..."
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+        />
+        {detalles && (
+          <div className="fila">
+            <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
+              <option value="">Sin clasificar</option>
+              {tiposDe(modalidad).map(([valor, nombre]) => (
+                <option key={valor} value={valor}>{nombre}</option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min="0"
+              placeholder="Página"
+              value={pagina}
+              onChange={(e) => setPagina(e.target.value)}
+              style={{ maxWidth: 110 }}
+            />
+          </div>
+        )}
+        {error && <p className="error">{error}</p>}
+        <div className="fila entre">
+          <button className="boton">Guardar nota</button>
+          <button type="button" className="boton sec" onClick={() => setDetalles(!detalles)}>
+            {detalles ? 'Ocultar detalles' : 'Clasificar (opcional)'}
+          </button>
+        </div>
+      </form>
+
+      <div className="fichas">
+        {fichas.map(([valor, nombre]) => (
+          <button
+            key={valor}
+            className={`ficha ${filtro === valor ? 'activa' : ''}`}
+            onClick={() => setFiltro(valor)}
+          >
+            {nombre}
+          </button>
+        ))}
+      </div>
+
+      {visibles.length === 0 && <div className="vacio">Aún no hay notas aquí.</div>}
+      {visibles.map((en) => (
+        <div key={en.id} className="tarjeta entrada">
+          <div className="fila entre">
+            <span className={`etiqueta ${en.tipo || ''}`}>{nombreTipo(en.tipo)}</span>
+            <span className="suave">
+              {formatearFecha(en.fecha)}{en.pagina ? ` · p. ${en.pagina}` : ''}
+            </span>
+          </div>
+          <p className="texto">{en.texto}</p>
+          <div className="fila">
+            {en.tipo === 'pregunta' && (
+              <button
+                className="boton sec"
+                style={{ padding: '4px 10px', fontSize: 14 }}
+                onClick={() => alternarResuelta(en)}
+              >
+                {en.resuelta ? 'Resuelta ✓' : 'Marcar resuelta'}
+              </button>
+            )}
+            <button className="boton peligro" onClick={() => borrar(en)}>Borrar</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
