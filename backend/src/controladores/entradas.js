@@ -74,3 +74,30 @@ export async function eliminar(req, res) {
   await prisma.entrada.delete({ where: { id: entrada.id } });
   res.status(204).end();
 }
+
+// Devuelve toda la historia de una idea: la nota original y sus respuestas, en orden de fecha
+export async function cadena(req, res) {
+  const entrada = await entradaPropia(req.params.id, req.usuarioId);
+  const todas = await prisma.entrada.findMany({
+    where: { lecturaId: entrada.lecturaId },
+    orderBy: { fecha: 'asc' },
+  });
+  const porId = new Map(todas.map((e) => [e.id, e]));
+
+  // Sube hasta la nota original de la cadena
+  let raiz = porId.get(entrada.id);
+  while (raiz.entradaOrigenId && porId.has(raiz.entradaOrigenId)) {
+    raiz = porId.get(raiz.entradaOrigenId);
+  }
+
+  // Baja recogiendo todas las respuestas
+  const resultado = [];
+  const cola = [raiz];
+  while (cola.length) {
+    const actual = cola.shift();
+    resultado.push(actual);
+    cola.push(...todas.filter((e) => e.entradaOrigenId === actual.id));
+  }
+  resultado.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+  res.json(resultado);
+}

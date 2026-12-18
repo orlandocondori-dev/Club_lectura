@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { ESTADOS, MODALIDADES } from '../constantes.js';
 import { formatearFecha, porcentaje } from '../utilidades.js';
@@ -83,6 +83,7 @@ export default function DetalleLibro() {
       </div>
 
       <FormularioSesion lecturaId={lectura.id} alGuardar={cargar} />
+      <Link to={`/libro/${lectura.id}/recorrido`} className="boton sec">Ver recorrido del libro</Link>
       <h2>Bitacora</h2>
       <Bitacora lecturaId={lectura.id} modalidad={libro.modalidad} />
 

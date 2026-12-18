@@ -29,6 +29,23 @@ export const api = {
   crearEntrada: (id, d) => pedir(`/lecturas/${id}/entradas`, 'POST', d),
   actualizarEntrada: (id, d) => pedir(`/entradas/${id}`, 'PATCH', d),
   borrarEntrada: (id) => pedir(`/entradas/${id}`, 'DELETE'),
+  cadena: (id) => pedir(`/entradas/${id}/cadena`),
+  recorrido: (id) => pedir(`/lecturas/${id}/recorrido`),
   metas: () => pedir('/metas'),
   guardarMeta: (d) => pedir('/metas', 'POST', d),
 };
+
+// Descarga el recorrido como archivo Word
+export async function descargarWord(id, nombre) {
+  const token = localStorage.getItem('token');
+  const respuesta = await fetch(`/api/lecturas/${id}/recorrido/word`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!respuesta.ok) throw new Error('No se pudo generar el documento');
+  const url = URL.createObjectURL(await respuesta.blob());
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = `${nombre}.docx`;
+  enlace.click();
+  URL.revokeObjectURL(url);
+}

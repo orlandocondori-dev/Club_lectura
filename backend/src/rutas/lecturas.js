@@ -4,6 +4,7 @@ import { requiereSesion } from '../middleware/autenticacion.js';
 import * as c from '../controladores/lecturas.js';
 import * as sesiones from '../controladores/sesiones.js';
 import * as entradas from '../controladores/entradas.js';
+import * as recorrido from '../controladores/recorrido.js';
 
 const r = Router();
 r.use(requiereSesion);
@@ -16,4 +17,6 @@ r.get('/:id/sesiones', envolver(sesiones.listar));
 r.post('/:id/sesiones', envolver(sesiones.crear));
 r.get('/:id/entradas', envolver(entradas.listar));
 r.post('/:id/entradas', envolver(entradas.crear));
+r.get('/:id/recorrido', envolver(recorrido.recorrido));
+r.get('/:id/recorrido/word', envolver(recorrido.recorridoWord));
 export default r;

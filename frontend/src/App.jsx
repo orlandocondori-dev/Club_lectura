@@ -7,6 +7,7 @@ import Biblioteca from './paginas/Biblioteca.jsx';
 import AgregarLibro from './paginas/AgregarLibro.jsx';
 import DetalleLibro from './paginas/DetalleLibro.jsx';
 import Metas from './paginas/Metas.jsx';
+import Recorrido from  './paginas/Recorrido.jsx';
 
 function RutaPrivada() {
   const { usuario, cargando } = useSesion();
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="/biblioteca" element={<Biblioteca />} />
         <Route path="/agregar" element={<AgregarLibro />} />
         <Route path="/libro/:id" element={<DetalleLibro />} />
+        <Route path="/libro/:id/recorrido" element={<Recorrido />} />
         <Route path="/metas" element={<Metas />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
